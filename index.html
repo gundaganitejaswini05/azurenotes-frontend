@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AzureNotes</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f4f8; padding: 2rem; }
+    h1 { color: #0078d4; margin-bottom: 1.5rem; }
+    .form-box { background: white; padding: 1.5rem; border-radius: 8px; margin-bottom: 2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    input, textarea { width: 100%; padding: 0.6rem; margin-bottom: 0.8rem; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+    textarea { height: 80px; resize: vertical; }
+    button { background: #0078d4; color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    button:hover { background: #005a9e; }
+    .notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+    .note-card { background: white; padding: 1.2rem; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .note-card h3 { color: #0078d4; margin-bottom: 0.5rem; }
+    .note-card p { color: #555; font-size: 13px; margin-bottom: 0.8rem; }
+    .note-card small { color: #999; font-size: 11px; display: block; margin-bottom: 0.8rem; }
+    .delete-btn { background: #d9534f; font-size: 12px; padding: 0.4rem 0.8rem; }
+    .delete-btn:hover { background: #c9302c; }
+    .attachment { font-size: 12px; color: #0078d4; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <h1>🗒️ AzureNotes</h1>
+
+  <div class="form-box">
+    <h2 style="margin-bottom:1rem;font-size:16px">Create a new note</h2>
+    <input type="text" id="title" placeholder="Title" />
+    <textarea id="content" placeholder="Content"></textarea>
+    <button onclick="createNote()">Save Note</button>
+  </div>
+
+  <div class="notes-grid" id="notes"></div>
+
+  <script>
+    const API = 'https://azurenotestejusanthu-d8e9e4bzf7hqh6ay.centralindia-01.azurewebsites.net';
+
+    async function loadNotes() {
+      const res = await fetch(`${API}/notes`);
+      const notes = await res.json();
+      const container = document.getElementById('notes');
+      container.innerHTML = '';
+      notes.reverse().forEach(note => {
+        const date = new Date(note.createdAt).toLocaleString();
+        container.innerHTML += `
+          <div class="note-card">
+            <h3>${note.title}</h3>
+            <p>${note.content}</p>
+            <small>${date}</small>
+            ${note.attachmentUrl ? `<a class="attachment" href="${note.attachmentUrl}" target="_blank">📎 Attachment</a>` : ''}
+            <br><br>
+            <button class="delete-btn" onclick="deleteNote(${note.id})">Delete</button>
+          </div>`;
+      });
+    }
+
+    async function createNote() {
+      const title = document.getElementById('title').value;
+      const content = document.getElementById('content').value;
+      if (!title || !content) return alert('Please fill in both fields!');
+      await fetch(`${API}/notes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content })
+      });
+      document.getElementById('title').value = '';
+      document.getElementById('content').value = '';
+      loadNotes();
+    }
+
+    async function deleteNote(id) {
+      await fetch(`${API}/notes/${id}`, { method: 'DELETE' });
+      loadNotes();
+    }
+
+    loadNotes();
+  </script>
+</body>
+</html>
